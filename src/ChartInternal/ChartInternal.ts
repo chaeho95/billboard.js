@@ -340,14 +340,12 @@ export default class ChartInternal {
 		const MutationObserver = window.MutationObserver;
 
 		if (isLazy && MutationObserver && config.render.observe !== false && !forced) {
-			// disconnected on .destroy()
-			$$.lazyObserver = new MutationObserver((mutation, observer) => {
+			new MutationObserver((mutation, observer) => {
 				if (!isHidden()) {
 					observer.disconnect();
 					!state.rendered && $$.initToRender(true);
 				}
-			});
-			$$.lazyObserver.observe(chart.node(), {
+			}).observe(chart.node(), {
 				attributes: true,
 				attributeFilter: ["class", "style"]
 			});

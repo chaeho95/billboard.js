@@ -154,7 +154,6 @@ export default {
 			$$.resizeFunction?.clearLive?.();
 
 			$$.resizeFunction?.resizeObserver?.disconnect();
-			$$.lazyObserver?.disconnect();
 			$$.resizeFunction && window.removeEventListener("resize", $$.resizeFunction);
 			chart.classed("bb", false)
 				.style("position", null);

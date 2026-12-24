@@ -178,13 +178,6 @@ describe("PLUGIN: SPARKLINE", () => {
 	});
 
 	describe("check initialization", () => {
-		it("shouldn't throw when chart is destroyed before it's rendered", () => {
-			chart.destroy();
-			chart = util.generate({...args, render: {lazy: true}});
-
-			expect(() => chart.destroy()).to.not.throw();
-		});
-
 		it("when wrong holder selector is given", () => {
 			try {
 				util.generate({

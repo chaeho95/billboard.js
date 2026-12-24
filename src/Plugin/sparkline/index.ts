@@ -285,8 +285,7 @@ export default class Sparkline extends Plugin {
 	}
 
 	$willDestroy(): void {
-		// nothing is bound until the chart is rendered: it can be destroyed before that
-		this.$$.state.rendered && this.bindEvents(false);
+		this.bindEvents(false);
 		this.element
 			.forEach(el => {
 				el.innerHTML = "";
