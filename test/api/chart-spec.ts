@@ -3,7 +3,7 @@
  * billboard.js project is licensed under the MIT license
  */
 /* eslint-disable */
-import {beforeEach, beforeAll, describe, expect, it} from "vitest";
+import {afterEach, beforeAll, beforeEach, describe, expect, it} from "vitest";
 import {select as d3Select} from "d3-selection";
 import {active as d3Active} from "d3-transition";
 import util from "../assets/util";
@@ -178,6 +178,102 @@ describe("API chart", () => {
 			});
 
 			chart.destroy();
+		});
+
+		describe("before asynchronous work is done", () => {
+			const url = "/test/assets/data/test.json";
+			const errors: string[] = [];
+			const onError = e => {
+				errors.push(e.message);
+				e.preventDefault();
+			};
+			const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+			beforeEach(() => {
+				errors.length = 0;
+				window.addEventListener("error", onError);
+			});
+
+			afterEach(() => {
+				window.removeEventListener("error", onError);
+			});
+
+			it("shouldn't throw when the 'data.url' response arrives", async () => {
+				chart = util.generate({data: {url, mimeType: "json"}});
+				chart.destroy();
+
+				await wait(300);
+
+				expect(errors).to.be.deep.equal([]);
+			});
+
+			it("shouldn't throw when the '.load({url})' response arrives", async () => {
+				chart.load({url, mimeType: "json"});
+				chart.destroy();
+
+				await wait(300);
+
+				expect(errors).to.be.deep.equal([]);
+			});
+
+			it("shouldn't throw when the hidden element is shown", async () => {
+				chart.destroy();
+
+				const el = <HTMLDivElement>document.getElementById("chart");
+
+				el.style.display = "none";
+				chart = util.generate({
+					data: {columns: [["data1", 10, 20]]}
+				});
+				chart.destroy();
+				el.style.display = "block";
+
+				await wait(100);
+
+				expect(errors).to.be.deep.equal([]);
+			});
+
+			it("shouldn't throw when a visible lazy chart is destroyed", async () => {
+				chart.destroy();
+
+				chart = util.generate({
+					data: {columns: [["data1", 10, 20]]},
+					render: {lazy: true}
+				});
+				chart.destroy();
+
+				await wait(100);
+
+				expect(errors).to.be.deep.equal([]);
+			});
+
+			it("shouldn't throw when the worker result arrives", async () => {
+				const data = {columns: [["data1", 10, 20]]};
+				const boost = {useWorker: true};
+				const rejections: string[] = [];
+				const onRejection = e => {
+					rejections.push(e.reason?.message);
+					e.preventDefault();
+				};
+				// the shared worker is terminated with the last chart: keep one alive
+				const other = util.generate({bindto: util.sandbox("other"), data, boost});
+
+				window.addEventListener("unhandledrejection", onRejection);
+
+				[
+					data,
+					{rows: [["data1"], [10], [20]]},
+					{json: [{data1: 10}, {data1: 20}], keys: {value: ["data1"]}}
+				].forEach(data => util.generate({data, boost}).destroy());
+
+				await wait(300);
+
+				window.removeEventListener("unhandledrejection", onRejection);
+				other.destroy();
+				chart.destroy();
+
+				expect(rejections).to.be.deep.equal([]);
+			});
 		});
 	});
 
